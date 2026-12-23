@@ -285,13 +285,48 @@
       font-size: 0.95rem;
       cursor: pointer;
     }
-    
+
+    .backup-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-backup {
+      flex: 1;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-backup:active {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .backup-status {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--success);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .backup-status.error {
+      color: #fca5a5;
+    }
+
     .app-version {
       text-align: center;
       font-size: 0.7rem;
       color: var(--text-muted);
       opacity: 0.55;
-      margin-top: 20px;
+      margin-top: 14px;
       letter-spacing: 0.4px;
       user-select: all;
     }
@@ -586,7 +621,15 @@
     <div class="exercise-list" id="exerciseList"></div>
 
     <button class="btn-add" onclick="openModal()">+ Adicionar Exercício</button>
-    <div class="app-version">v2026.12.23-build0001</div>
+
+    <div class="backup-bar">
+      <button class="btn-backup" onclick="exportBackupJson()">⬇️ Exportar JSON</button>
+      <button class="btn-backup" onclick="triggerImportBackupJson()">⬆️ Importar JSON</button>
+      <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;" onchange="handleImportBackupJson(event)">
+    </div>
+    <div class="backup-status" id="backupStatus"></div>
+
+    <div class="app-version">v2026.12.23-build0002</div>
   </main>
 
   <div class="timer-bar">
@@ -727,7 +770,7 @@
     }
 
     function normalizeWorkoutList(list) {
-      if (!Array.isArray(list) || list.length === 0) return defaultWorkouts;
+      if (!Array.isArray(list) || list.length === 0) return null;
 
       return list.map((workout, idx) => {
         const exercises = Array.isArray(workout.exercises) ? workout.exercises : [];
@@ -749,26 +792,36 @@
       });
     }
 
+    function parseLegacyMap(legacyMap) {
+      if (!legacyMap || typeof legacyMap !== 'object' || Array.isArray(legacyMap)) return null;
+      const entries = Object.entries(legacyMap);
+      if (entries.length === 0) return null;
+
+      const migrated = entries.map(([key, exercises], idx) => ({
+        id: `legacy-${key.toLowerCase()}-${idx}`,
+        name: `Treino ${key}`,
+        exercises: Array.isArray(exercises) ? exercises : []
+      }));
+      return normalizeWorkoutList(migrated);
+    }
+
     function loadWorkoutsWithMigration() {
       const rawV2 = localStorage.getItem(STORAGE_KEY);
       if (rawV2) {
         try {
-          return normalizeWorkoutList(JSON.parse(rawV2));
+          const parsed = normalizeWorkoutList(JSON.parse(rawV2));
+          if (parsed) return parsed;
         } catch (_) {}
       }
 
       const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (rawV1) {
         try {
-          const legacyMap = JSON.parse(rawV1);
-          const migrated = Object.entries(legacyMap).map(([key, exercises], idx) => ({
-            id: `legacy-${key.toLowerCase()}-${idx}`,
-            name: `Treino ${key}`,
-            exercises: Array.isArray(exercises) ? exercises : []
-          }));
-          const normalized = normalizeWorkoutList(migrated);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-          return normalized;
+          const normalized = parseLegacyMap(JSON.parse(rawV1));
+          if (normalized) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            return normalized;
+          }
         } catch (_) {}
       }
 
@@ -793,6 +846,96 @@
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+    }
+
+    function setBackupStatus(message, isError = false) {
+      const el = document.getElementById('backupStatus');
+      el.textContent = message;
+      el.classList.toggle('error', isError);
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        app: 'smart-treino',
+        version: 'v2',
+        exportedAt: new Date().toISOString(),
+        settings: {
+          soundEnabled,
+          autoRestSeconds
+        },
+        workouts
+      };
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `smart-treino-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      setBackupStatus(`Backup exportado (${workouts.length} treinos).`);
+    }
+
+    function triggerImportBackupJson() {
+      document.getElementById('importJsonInput').click();
+    }
+
+    function handleImportBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          let normalized = null;
+
+          if (Array.isArray(parsed)) {
+            normalized = normalizeWorkoutList(parsed);
+          } else if (parsed && Array.isArray(parsed.workouts)) {
+            normalized = normalizeWorkoutList(parsed.workouts);
+          } else if (parsed && typeof parsed === 'object') {
+            normalized = parseLegacyMap(parsed);
+          }
+
+          if (!normalized || normalized.length === 0) {
+            setBackupStatus('Arquivo JSON inválido: nenhum treino encontrado.', true);
+            return;
+          }
+
+          const confirmed = window.confirm(
+            `Importar ${normalized.length} treino(s) e substituir os dados atuais deste dispositivo?`
+          );
+          if (!confirmed) return;
+
+          workouts = normalized;
+          currentWorkoutId = workouts[0].id;
+          saveData();
+
+          if (parsed && parsed.settings && typeof parsed.settings === 'object') {
+            if (typeof parsed.settings.soundEnabled === 'boolean') {
+              soundEnabled = parsed.settings.soundEnabled;
+              localStorage.setItem(SOUND_KEY, String(soundEnabled));
+              updateSoundButton();
+            }
+            if (parsed.settings.autoRestSeconds !== undefined) {
+              autoRestSeconds = parseInt(parsed.settings.autoRestSeconds, 10) || 0;
+              localStorage.setItem(AUTO_REST_KEY, String(autoRestSeconds));
+            }
+          }
+
+          render();
+          setBackupStatus(`Backup importado (${workouts.length} treinos).`);
+        } catch (_) {
+          setBackupStatus('Erro ao ler o JSON. Verifique o arquivo.', true);
+        }
+      };
+      reader.readAsText(file);
     }
 
     function updateAutoRest(value) {
