@@ -223,7 +223,6 @@
 
     .exercise-info {
       flex: 1;
-      cursor: pointer;
     }
 
     .exercise-name {
@@ -241,6 +240,30 @@
       font-size: 0.85rem;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .exercise-times {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .time-pill.done {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
     }
 
     .card-actions {
@@ -293,13 +316,13 @@
       text-align: right;
     }
 
-    .btn-focus-pill {
+    .btn-start-pill {
       background: rgba(59, 130, 246, 0.15);
       border: 1px solid rgba(59, 130, 246, 0.4);
       color: #60a5fa;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -451,9 +474,28 @@
       overflow-y: auto;
     }
 
+    .focus-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .focus-start-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .modal h2 {
       font-size: 1.1rem;
-      margin-bottom: 6px;
     }
 
     .focus-subtitle {
@@ -544,34 +586,27 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
     }
 
     .focus-auto-rest label {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
+    }
+
+    .focus-auto-rest-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .focus-auto-rest select {
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 5px 8px;
+      padding: 6px 10px;
       border-radius: 6px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
-    }
-
-    .focus-timer-buttons {
-      display: flex;
-      gap: 6px;
-    }
-
-    .focus-timer-buttons .btn-timer {
-      flex: 1;
-      background: var(--card);
     }
 
     .form-group {
@@ -718,10 +753,13 @@
     </div>
   </div>
 
-  <!-- Modal Modo Foco -->
+  <!-- Modal Iniciar Séries -->
   <div class="modal-backdrop" id="focusModal">
     <div class="modal">
-      <h2 id="focusTitle">Exercício</h2>
+      <div class="focus-top-meta">
+        <h2 id="focusTitle">Exercício</h2>
+        <span class="focus-start-badge" id="focusStartedAt">Início: --:--:--</span>
+      </div>
       <p class="focus-subtitle" id="focusSubtitle">3 séries • 12 repetições</p>
 
       <div class="series-list" id="seriesList"></div>
@@ -732,20 +770,17 @@
           <div class="timer-display" id="focusTimerDisplay" style="font-size: 1.35rem; min-width: auto;">00:00</div>
         </div>
         <div class="focus-auto-rest">
-          <label for="autoRestSelect">Auto ao marcar série:</label>
-          <select id="autoRestSelect" onchange="updateAutoRest(this.value)">
-            <option value="0">Desativado</option>
-            <option value="45">45s</option>
-            <option value="60">60s</option>
-            <option value="90">90s</option>
-            <option value="120">120s</option>
-          </select>
-        </div>
-        <div class="focus-timer-buttons">
-          <button class="btn-timer" onclick="startTimer(45)">45s</button>
-          <button class="btn-timer" onclick="startTimer(60)">60s</button>
-          <button class="btn-timer" onclick="startTimer(90)">90s</button>
-          <button class="btn-timer stop" onclick="stopTimer()">✕</button>
+          <label for="autoRestSelect">Tempo automático:</label>
+          <div class="focus-auto-rest-controls">
+            <select id="autoRestSelect" onchange="updateAutoRest(this.value)">
+              <option value="0">Desativado</option>
+              <option value="45">45s</option>
+              <option value="60">60s</option>
+              <option value="90">90s</option>
+              <option value="120">120s</option>
+            </select>
+            <button type="button" class="btn-timer stop" onclick="stopTimer()" title="Interromper descanso">✕</button>
+          </div>
         </div>
       </div>
 
@@ -758,6 +793,7 @@
   <script>
     const LEGACY_STORAGE_KEY = 'meu_treino_v1';
     const STORAGE_KEY = 'meu_treino_v2';
+    const ACTIVE_WORKOUT_KEY = 'meu_treino_active_workout_id';
     const SOUND_KEY = 'meu_treino_sound_enabled';
     const AUTO_REST_KEY = 'meu_treino_auto_rest_seconds';
     const LONG_PRESS_MS = 350;
@@ -767,27 +803,27 @@
         id: 'treino-a',
         name: 'Treino A',
         exercises: [
-          { id: 1, name: 'Supino reto máquina', sets: 3, reps: 12, weight: '20', done: false, completedSets: [] },
-          { id: 2, name: 'Desenvolvimento ombro', sets: 3, reps: 12, weight: '10', done: false, completedSets: [] },
-          { id: 3, name: 'Tríceps corda (polia)', sets: 3, reps: 12, weight: '15', done: false, completedSets: [] }
+          { id: 1, name: 'Supino reto máquina', sets: 3, reps: 12, weight: '20', done: false, startedAt: null, completedAt: null, completedSets: [] },
+          { id: 2, name: 'Desenvolvimento ombro', sets: 3, reps: 12, weight: '10', done: false, startedAt: null, completedAt: null, completedSets: [] },
+          { id: 3, name: 'Tríceps corda (polia)', sets: 3, reps: 12, weight: '15', done: false, startedAt: null, completedAt: null, completedSets: [] }
         ]
       },
       {
         id: 'treino-b',
         name: 'Treino B',
         exercises: [
-          { id: 4, name: 'Puxada frontal aberta', sets: 3, reps: 12, weight: '25', done: false, completedSets: [] },
-          { id: 5, name: 'Remada baixa', sets: 3, reps: 12, weight: '20', done: false, completedSets: [] },
-          { id: 6, name: 'Rosca direta', sets: 3, reps: 12, weight: '8', done: false, completedSets: [] }
+          { id: 4, name: 'Puxada frontal aberta', sets: 3, reps: 12, weight: '25', done: false, startedAt: null, completedAt: null, completedSets: [] },
+          { id: 5, name: 'Remada baixa', sets: 3, reps: 12, weight: '20', done: false, startedAt: null, completedAt: null, completedSets: [] },
+          { id: 6, name: 'Rosca direta', sets: 3, reps: 12, weight: '8', done: false, startedAt: null, completedAt: null, completedSets: [] }
         ]
       },
       {
         id: 'treino-c',
         name: 'Treino C',
         exercises: [
-          { id: 7, name: 'Leg press 45°', sets: 3, reps: 12, weight: '40', done: false, completedSets: [] },
-          { id: 8, name: 'Cadeira extensora', sets: 3, reps: 12, weight: '25', done: false, completedSets: [] },
-          { id: 9, name: 'Mesa flexora', sets: 3, reps: 12, weight: '20', done: false, completedSets: [] }
+          { id: 7, name: 'Leg press 45°', sets: 3, reps: 12, weight: '40', done: false, startedAt: null, completedAt: null, completedSets: [] },
+          { id: 8, name: 'Cadeira extensora', sets: 3, reps: 12, weight: '25', done: false, startedAt: null, completedAt: null, completedSets: [] },
+          { id: 9, name: 'Mesa flexora', sets: 3, reps: 12, weight: '20', done: false, startedAt: null, completedAt: null, completedSets: [] }
         ]
       }
     ];
@@ -800,6 +836,8 @@
       while (ex.completedSets.length < ex.sets) {
         ex.completedSets.push({ done: false, time: null });
       }
+      if (ex.startedAt === undefined) ex.startedAt = null;
+      if (ex.completedAt === undefined) ex.completedAt = null;
     }
 
     function normalizeWorkoutList(list) {
@@ -861,8 +899,16 @@
       return normalizeWorkoutList(defaultWorkouts);
     }
 
+    function resolveInitialWorkoutId(list) {
+      const savedId = localStorage.getItem(ACTIVE_WORKOUT_KEY);
+      if (savedId && list.some(w => w.id === savedId)) {
+        return savedId;
+      }
+      return list[0].id;
+    }
+
     let workouts = loadWorkoutsWithMigration();
-    let currentWorkoutId = workouts[0].id;
+    let currentWorkoutId = resolveInitialWorkoutId(workouts);
     let workoutModalMode = 'create';
     let editingId = null;
     let focusId = null;
@@ -885,6 +931,7 @@
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+      localStorage.setItem(ACTIVE_WORKOUT_KEY, currentWorkoutId);
     }
 
     function setBackupStatus(message, isError = false) {
@@ -898,6 +945,7 @@
         app: 'smart-treino',
         version: 'v2',
         exportedAt: new Date().toISOString(),
+        activeWorkoutId: currentWorkoutId,
         settings: {
           soundEnabled,
           autoRestSeconds
@@ -953,7 +1001,9 @@
           if (!confirmed) return;
 
           workouts = normalized;
-          currentWorkoutId = workouts[0].id;
+          currentWorkoutId = (parsed && parsed.activeWorkoutId && workouts.some(w => w.id === parsed.activeWorkoutId))
+            ? parsed.activeWorkoutId
+            : workouts[0].id;
           saveData();
 
           if (parsed && parsed.settings && typeof parsed.settings === 'object') {
@@ -1123,6 +1173,7 @@
 
     function switchTab(workoutId) {
       currentWorkoutId = workoutId;
+      localStorage.setItem(ACTIVE_WORKOUT_KEY, currentWorkoutId);
       render();
     }
 
@@ -1134,6 +1185,12 @@
 
       ex.done = !ex.done;
       const now = getCurrentTime();
+      if (ex.done) {
+        if (!ex.startedAt) ex.startedAt = now;
+        ex.completedAt = now;
+      } else {
+        ex.completedAt = null;
+      }
       ex.completedSets.forEach(s => {
         s.done = ex.done;
         s.time = ex.done ? (s.time || now) : null;
@@ -1161,6 +1218,8 @@
       const workout = getCurrentWorkout();
       workout.exercises.forEach(ex => {
         ex.done = false;
+        ex.startedAt = null;
+        ex.completedAt = null;
         ex.completedSets.forEach(s => {
           s.done = false;
           s.time = null;
@@ -1325,6 +1384,18 @@
       document.getElementById('deleteWorkoutBtn').disabled = workouts.length <= 1;
     }
 
+    function renderExerciseTimes(ex) {
+      const parts = [];
+      if (ex.startedAt) {
+        parts.push(`<span class="time-pill">Início ${escapeHtml(ex.startedAt)}</span>`);
+      }
+      if (ex.done && ex.completedAt) {
+        parts.push(`<span class="time-pill done">Fim ${escapeHtml(ex.completedAt)}</span>`);
+      }
+      if (parts.length === 0) return '';
+      return `<div class="exercise-times">${parts.join('')}</div>`;
+    }
+
     function render() {
       renderTabs();
 
@@ -1340,6 +1411,8 @@
         items.forEach(ex => {
           normalizeExerciseSets(ex);
           const doneSetsCount = ex.completedSets.filter(s => s.done).length;
+		  const isStarted = Boolean(ex.startedAt) || ex.completedSets.some(s => s.done);
+          const startButtonLabel = isStarted ? 'Ver séries' : 'Iniciar séries';
           const isDragging = activeDrag && activeDrag.exId === ex.id;
           const card = document.createElement('div');
           card.className = `exercise-card ${ex.done ? 'done' : ''} ${isDragging ? 'dragging' : ''}`;
@@ -1350,12 +1423,12 @@
               <div class="checkbox-wrapper">
                 <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleDone(${ex.id})">
               </div>
-              <div class="exercise-info" onclick="handleFocusClick(${ex.id})">
+              <div class="exercise-info">
                 <div class="exercise-name">${escapeHtml(ex.name)}</div>
                 <div class="exercise-meta">${ex.sets}x${ex.reps} • ${doneSetsCount}/${ex.sets} séries</div>
+                ${renderExerciseTimes(ex)}
               </div>
               <div class="card-actions">
-                <button class="btn-icon" onclick="openFocusModal(${ex.id})" title="Focar">🎯</button>
                 <button class="btn-icon" onclick="openModal(${ex.id})" title="Editar">✏️</button>
                 <button class="btn-icon" onclick="deleteExercise(${ex.id})" title="Remover">🗑</button>
               </div>
@@ -1366,7 +1439,7 @@
                 <input type="number" step="0.5" inputmode="decimal" value="${escapeHtml(ex.weight)}" onchange="updateWeight(${ex.id}, this.value)" placeholder="0">
                 <span style="font-size:0.8rem;color:#94a3b8;margin-left:4px;">kg</span>
               </div>
-              <button class="btn-focus-pill" onclick="openFocusModal(${ex.id})">Focar séries</button>
+              <button class="btn-start-pill" onclick="startSeriesSession(${ex.id})">${startButtonLabel}</button>
             </div>
           `;
           attachCardDragListeners(card, ex.id);
@@ -1377,11 +1450,6 @@
       const doneCount = items.filter(ex => ex.done).length;
       const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
       document.getElementById('progressBar').style.width = `${pct}%`;
-    }
-
-    function handleFocusClick(id) {
-      if (suppressNextClick) return;
-      openFocusModal(id);
     }
 
     // Modal Adicionar / Editar Exercício
@@ -1436,7 +1504,9 @@
           ex.reps = reps;
           ex.weight = weight;
           normalizeExerciseSets(ex);
-          ex.done = ex.completedSets.length > 0 && ex.completedSets.every(s => s.done);
+          const allDone = ex.completedSets.length > 0 && ex.completedSets.every(s => s.done);
+          ex.done = allDone;
+          if (!allDone) ex.completedAt = null;
         }
       } else {
         const newEx = {
@@ -1446,6 +1516,8 @@
           reps,
           weight,
           done: false,
+          startedAt: null,
+          completedAt: null,
           completedSets: []
         };
         normalizeExerciseSets(newEx);
@@ -1457,8 +1529,19 @@
       render();
     }
 
-    // Modal Modo Foco
-    function openFocusModal(id) {
+    // Modal Iniciar Séries
+    function startSeriesSession(id) {
+      if (suppressNextClick) return;
+      const workout = getCurrentWorkout();
+      const ex = workout.exercises.find(item => item.id === id);
+      if (!ex) return;
+
+      normalizeExerciseSets(ex);
+      if (!ex.startedAt) {
+        ex.startedAt = getCurrentTime();
+        saveData();
+      }
+
       focusId = id;
       document.getElementById('autoRestSelect').value = String(autoRestSeconds);
       renderFocusModal();
@@ -1477,6 +1560,7 @@
 
       normalizeExerciseSets(ex);
       document.getElementById('focusTitle').textContent = ex.name;
+      document.getElementById('focusStartedAt').textContent = `Início: ${ex.startedAt || '--:--:--'}`;
       document.getElementById('focusSubtitle').textContent = `${ex.sets} séries • ${ex.reps} repetições • ${ex.weight || 0} kg`;
 
       const list = document.getElementById('seriesList');
@@ -1502,10 +1586,17 @@
       if (!ex) return;
 
       const target = ex.completedSets[setIndex];
+      const now = getCurrentTime();
       target.done = !target.done;
-      target.time = target.done ? getCurrentTime() : null;
+      target.time = target.done ? now : null;
 
-      ex.done = ex.completedSets.length > 0 && ex.completedSets.every(s => s.done);
+      if (target.done && !ex.startedAt) {
+        ex.startedAt = now;
+      }
+
+      const allDone = ex.completedSets.length > 0 && ex.completedSets.every(s => s.done);
+      ex.done = allDone;
+      ex.completedAt = allDone ? now : null;
 
       if (target.done && !ex.done && autoRestSeconds > 0) {
         startTimer(autoRestSeconds);
