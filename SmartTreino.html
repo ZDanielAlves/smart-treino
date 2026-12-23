@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Meu Treino</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-done: #132a24;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header {
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sound,
+    .btn-reset,
+    .btn-header-icon {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sound.active {
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--success);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .btn-header-icon.danger:not(:disabled) {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-header-icon:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-reset:active,
+    .btn-sound:active,
+    .btn-header-icon:active:not(:disabled) {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab {
+      flex: 0 0 auto;
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--bg);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .tab.active {
+      background-color: var(--primary);
+      color: #fff;
+    }
+
+    .tab-add {
+      background-color: rgba(59, 130, 246, 0.14);
+      border: 1px dashed rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+    }
+
+    main {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .progress-bar-container {
+      background: var(--card);
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-bar {
+      background: var(--success);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .exercise-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .exercise-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      transition: all 0.2s;
+    }
+
+    .exercise-card.done {
+      background-color: var(--card-done);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .checkbox-wrapper input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      accent-color: var(--success);
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    .exercise-info {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .exercise-name {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .exercise-card.done .exercise-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .exercise-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .card-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 36px;
+    }
+
+    .weight-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      flex: 1;
+      max-width: 150px;
+    }
+
+    .weight-group label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+
+    .weight-group input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      text-align: right;
+    }
+
+    .btn-focus-pill {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-add {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      color: var(--primary);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    /* Cronômetro Fixo */
+    .timer-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .timer-display {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 68px;
+      color: var(--text);
+    }
+
+    .timer-display.running {
+      color: var(--primary);
+    }
+
+    .timer-display.finished {
+      color: var(--success);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .timer-buttons {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .btn-timer {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-timer.stop {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Modais */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+
+    .focus-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .series-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .series-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .series-item.checked {
+      background: var(--card-done);
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    .series-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .series-left input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+
+    .series-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .series-item.checked .series-label {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .series-time {
+      font-size: 0.8rem;
+      color: var(--success);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .focus-timer-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .focus-timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .focus-timer-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .focus-auto-rest {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .focus-auto-rest label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .focus-auto-rest select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .focus-timer-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .focus-timer-buttons .btn-timer {
+      flex: 1;
+      background: var(--card);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-save {
+      background: var(--primary);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <h1>💪 Meu Treino</h1>
+      <div class="header-actions">
+        <button class="btn-header-icon" onclick="openWorkoutModal('rename')" title="Renomear treino atual">✏️ Nome</button>
+        <button class="btn-header-icon danger" id="deleteWorkoutBtn" onclick="deleteCurrentWorkout()" title="Excluir treino atual">🗑 Treino</button>
+        <button class="btn-sound active" id="soundToggleBtn" onclick="toggleSound()" title="Ativar/silenciar aviso sonoro">🔊 Som</button>
+        <button class="btn-reset" onclick="resetCurrentWorkout()">Resetar Dia</button>
+      </div>
+    </div>
+    <div class="tabs" id="tabsContainer"></div>
+  </header>
+
+  <main>
+    <div class="progress-bar-container">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="exercise-list" id="exerciseList"></div>
+
+    <button class="btn-add" onclick="openModal()">+ Adicionar Exercício</button>
+  </main>
+
+  <div class="timer-bar">
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <div class="timer-buttons">
+      <button class="btn-timer" onclick="startTimer(45)">45s</button>
+      <button class="btn-timer" onclick="startTimer(60)">60s</button>
+      <button class="btn-timer" onclick="startTimer(90)">90s</button>
+      <button class="btn-timer stop" onclick="stopTimer()">✕</button>
+    </div>
+  </div>
+
+  <!-- Modal Criar / Renomear Treino -->
+  <div class="modal-backdrop" id="workoutModal">
+    <div class="modal">
+      <h2 id="workoutModalTitle" style="margin-bottom: 14px;">Novo Treino</h2>
+      <div class="form-group">
+        <label>Nome do treino</label>
+        <input type="text" id="workoutNameInput" placeholder="Ex: Treino D ou Pernas / Cardio">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeWorkoutModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveWorkout()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adicionar / Editar Exercício -->
+  <div class="modal-backdrop" id="exerciseModal">
+    <div class="modal">
+      <h2 id="modalTitle" style="margin-bottom: 14px;">Novo Exercício</h2>
+      <div class="form-group">
+        <label>Nome do exercício / máquina</label>
+        <input type="text" id="exName" placeholder="Ex: Supino reto na máquina">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Séries</label>
+          <input type="number" id="exSets" min="1" inputmode="numeric" placeholder="3">
+        </div>
+        <div class="form-group">
+          <label>Repetições</label>
+          <input type="number" id="exReps" min="1" inputmode="numeric" placeholder="12">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Carga (kg)</label>
+        <input type="number" id="exWeight" min="0" step="0.5" inputmode="decimal" placeholder="Ex: 20">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveExercise()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Modo Foco -->
+  <div class="modal-backdrop" id="focusModal">
+    <div class="modal">
+      <h2 id="focusTitle">Exercício</h2>
+      <p class="focus-subtitle" id="focusSubtitle">3 séries • 12 repetições</p>
+
+      <div class="series-list" id="seriesList"></div>
+
+      <div class="focus-timer-box">
+        <div class="focus-timer-header">
+          <span class="focus-timer-label">Descanso</span>
+          <div class="timer-display" id="focusTimerDisplay" style="font-size: 1.35rem; min-width: auto;">00:00</div>
+        </div>
+        <div class="focus-auto-rest">
+          <label for="autoRestSelect">Auto ao marcar série:</label>
+          <select id="autoRestSelect" onchange="updateAutoRest(this.value)">
+            <option value="0">Desativado</option>
+            <option value="45">45s</option>
+            <option value="60">60s</option>
+            <option value="90">90s</option>
+            <option value="120">120s</option>
+          </select>
+        </div>
+        <div class="focus-timer-buttons">
+          <button class="btn-timer" onclick="startTimer(45)">45s</button>
+          <button class="btn-timer" onclick="startTimer(60)">60s</button>
+          <button class="btn-timer" onclick="startTimer(90)">90s</button>
+          <button class="btn-timer stop" onclick="stopTimer()">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeFocusModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LEGACY_STORAGE_KEY = 'meu_treino_v1';
+    const STORAGE_KEY = 'meu_treino_v2';
+    const SOUND_KEY = 'meu_treino_sound_enabled';
+    const AUTO_REST_KEY = 'meu_treino_auto_rest_seconds';
+
+    const defaultWorkouts = [
+      {
+        id: 'treino-a',
+        name: 'Treino A',
+        exercises: [
+          { id: 1, name: 'Supino reto máquina', sets: 3, reps: 12, weight: '20', done: false, completedSets: [] },
+          { id: 2, name: 'Desenvolvimento ombro', sets: 3, reps: 12, weight: '10', done: false, completedSets: [] },
+          { id: 3, name: 'Tríceps corda (polia)', sets: 3, reps: 12, weight: '15', done: false, completedSets: [] }
+        ]
+      },
+      {
+        id: 'treino-b',
+        name: 'Treino B',
+        exercises: [
+          { id: 4, name: 'Puxada frontal aberta', sets: 3, reps: 12, weight: '25', done: false, completedSets: [] },
+          { id: 5, name: 'Remada baixa', sets: 3, reps: 12, weight: '20', done: false, completedSets: [] },
+          { id: 6, name: 'Rosca direta', sets: 3, reps: 12, weight: '8', done: false, completedSets: [] }
+        ]
+      },
+      {
+        id: 'treino-c',
+        name: 'Treino C',
+        exercises: [
+          { id: 7, name: 'Leg press 45°', sets: 3, reps: 12, weight: '40', done: false, completedSets: [] },
+          { id: 8, name: 'Cadeira extensora', sets: 3, reps: 12, weight: '25', done: false, completedSets: [] },
+          { id: 9, name: 'Mesa flexora', sets: 3, reps: 12, weight: '20', done: false, completedSets: [] }
+        ]
+      }
+    ];
+
+    function normalizeExerciseSets(ex) {
+      if (!Array.isArray(ex.completedSets)) ex.completedSets = [];
+      if (ex.completedSets.length > ex.sets) {
+        ex.completedSets = ex.completedSets.slice(0, ex.sets);
+      }
+      while (ex.completedSets.length < ex.sets) {
+        ex.completedSets.push({ done: false, time: null });
+      }
+    }
+
+    function normalizeWorkoutList(list) {
+      if (!Array.isArray(list) || list.length === 0) return defaultWorkouts;
+
+      return list.map((workout, idx) => {
+        const exercises = Array.isArray(workout.exercises) ? workout.exercises : [];
+        exercises.forEach(ex => {
+          if (typeof ex.sets === 'string' && ex.sets.toLowerCase().includes('x')) {
+            const [s, r] = ex.sets.toLowerCase().split('x');
+            ex.sets = parseInt(s, 10) || 3;
+            ex.reps = parseInt(r, 10) || 12;
+          }
+          if (!ex.sets) ex.sets = 3;
+          if (!ex.reps) ex.reps = 12;
+          normalizeExerciseSets(ex);
+        });
+        return {
+          id: workout.id || `treino-${idx + 1}-${Date.now()}`,
+          name: (workout.name || `Treino ${idx + 1}`).trim(),
+          exercises
+        };
+      });
+    }
+
+    function loadWorkoutsWithMigration() {
+      const rawV2 = localStorage.getItem(STORAGE_KEY);
+      if (rawV2) {
+        try {
+          return normalizeWorkoutList(JSON.parse(rawV2));
+        } catch (_) {}
+      }
+
+      const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (rawV1) {
+        try {
+          const legacyMap = JSON.parse(rawV1);
+          const migrated = Object.entries(legacyMap).map(([key, exercises], idx) => ({
+            id: `legacy-${key.toLowerCase()}-${idx}`,
+            name: `Treino ${key}`,
+            exercises: Array.isArray(exercises) ? exercises : []
+          }));
+          const normalized = normalizeWorkoutList(migrated);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+          return normalized;
+        } catch (_) {}
+      }
+
+      return normalizeWorkoutList(defaultWorkouts);
+    }
+
+    let workouts = loadWorkoutsWithMigration();
+    let currentWorkoutId = workouts[0].id;
+    let workoutModalMode = 'create';
+    let editingId = null;
+    let focusId = null;
+    let soundEnabled = localStorage.getItem(SOUND_KEY) !== 'false';
+    const savedAutoRest = localStorage.getItem(AUTO_REST_KEY);
+    let autoRestSeconds = savedAutoRest !== null ? parseInt(savedAutoRest, 10) : 60;
+    let audioCtx = null;
+    let timerInterval = null;
+    let timeLeft = 0;
+
+    function getCurrentWorkout() {
+      return workouts.find(w => w.id === currentWorkoutId) || workouts[0];
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+    }
+
+    function updateAutoRest(value) {
+      autoRestSeconds = parseInt(value, 10) || 0;
+      localStorage.setItem(AUTO_REST_KEY, String(autoRestSeconds));
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Áudio
+    function updateSoundButton() {
+      const btn = document.getElementById('soundToggleBtn');
+      btn.textContent = soundEnabled ? '🔊 Som' : '🔇 Mudo';
+      btn.classList.toggle('active', soundEnabled);
+    }
+
+    function ensureAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playBeepSequence() {
+      if (!soundEnabled) return;
+
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const notes = [880, 880, 1174.66];
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = now + idx * 0.18;
+          const duration = 0.13;
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(start);
+          osc.stop(start + duration + 0.02);
+        });
+      } catch (_) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(SOUND_KEY, String(soundEnabled));
+      updateSoundButton();
+
+      if (soundEnabled) {
+        ensureAudioContext();
+        playBeepSequence();
+      }
+    }
+
+    // Gerenciar Treinos
+    function suggestNextWorkoutName() {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (let i = 0; i < alphabet.length; i++) {
+        const candidate = `Treino ${alphabet[i]}`;
+        if (!workouts.some(w => w.name.toLowerCase() === candidate.toLowerCase())) {
+          return candidate;
+        }
+      }
+      return `Treino ${workouts.length + 1}`;
+    }
+
+    function openWorkoutModal(mode) {
+      workoutModalMode = mode;
+      const title = document.getElementById('workoutModalTitle');
+      const input = document.getElementById('workoutNameInput');
+
+      if (mode === 'rename') {
+        title.textContent = 'Renomear Treino';
+        input.value = getCurrentWorkout().name;
+      } else {
+        title.textContent = 'Novo Treino';
+        input.value = suggestNextWorkoutName();
+      }
+
+      document.getElementById('workoutModal').classList.add('open');
+      input.focus();
+      input.select();
+    }
+
+    function closeWorkoutModal() {
+      document.getElementById('workoutModal').classList.remove('open');
+    }
+
+    function saveWorkout() {
+      const name = document.getElementById('workoutNameInput').value.trim();
+      if (!name) return;
+
+      if (workoutModalMode === 'rename') {
+        getCurrentWorkout().name = name;
+      } else {
+        const newWorkout = {
+          id: `treino-${Date.now()}`,
+          name,
+          exercises: []
+        };
+        workouts.push(newWorkout);
+        currentWorkoutId = newWorkout.id;
+      }
+
+      saveData();
+      closeWorkoutModal();
+      render();
+    }
+
+    function deleteCurrentWorkout() {
+      if (workouts.length <= 1) return;
+
+      const current = getCurrentWorkout();
+      const confirmed = window.confirm(`Excluir o "${current.name}" e todos os exercícios dele?`);
+      if (!confirmed) return;
+
+      workouts = workouts.filter(w => w.id !== current.id);
+      currentWorkoutId = workouts[0].id;
+      saveData();
+      render();
+    }
+
+    function switchTab(workoutId) {
+      currentWorkoutId = workoutId;
+      render();
+    }
+
+    // Exercícios
+    function toggleDone(id) {
+      const workout = getCurrentWorkout();
+      const ex = workout.exercises.find(item => item.id === id);
+      if (!ex) return;
+
+      ex.done = !ex.done;
+      const now = getCurrentTime();
+      ex.completedSets.forEach(s => {
+        s.done = ex.done;
+        s.time = ex.done ? (s.time || now) : null;
+      });
+      saveData();
+      render();
+    }
+
+    function updateWeight(id, value) {
+      const workout = getCurrentWorkout();
+      const ex = workout.exercises.find(item => item.id === id);
+      if (!ex) return;
+      ex.weight = value;
+      saveData();
+    }
+
+    function deleteExercise(id) {
+      const workout = getCurrentWorkout();
+      workout.exercises = workout.exercises.filter(item => item.id !== id);
+      saveData();
+      render();
+    }
+
+    function resetCurrentWorkout() {
+      const workout = getCurrentWorkout();
+      workout.exercises.forEach(ex => {
+        ex.done = false;
+        ex.completedSets.forEach(s => {
+          s.done = false;
+          s.time = null;
+        });
+      });
+      saveData();
+      render();
+    }
+
+    function getCurrentTime() {
+      return new Date().toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabsContainer');
+      container.innerHTML = '';
+
+      workouts.forEach(w => {
+        const btn = document.createElement('button');
+        btn.className = `tab ${w.id === currentWorkoutId ? 'active' : ''}`;
+        btn.textContent = w.name;
+        btn.onclick = () => switchTab(w.id);
+        container.appendChild(btn);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'tab tab-add';
+      addBtn.textContent = '+ Treino';
+      addBtn.onclick = () => openWorkoutModal('create');
+      container.appendChild(addBtn);
+
+      document.getElementById('deleteWorkoutBtn').disabled = workouts.length <= 1;
+    }
+
+    function render() {
+      renderTabs();
+
+      const workout = getCurrentWorkout();
+      const list = document.getElementById('exerciseList');
+      const items = workout.exercises;
+
+      list.innerHTML = '';
+
+      if (items.length === 0) {
+        list.innerHTML = `<p style="text-align:center;color:#94a3b8;padding:24px 0;">Nenhum exercício em ${escapeHtml(workout.name)}.</p>`;
+      } else {
+        items.forEach(ex => {
+          normalizeExerciseSets(ex);
+          const doneSetsCount = ex.completedSets.filter(s => s.done).length;
+          const card = document.createElement('div');
+          card.className = `exercise-card ${ex.done ? 'done' : ''}`;
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="checkbox-wrapper">
+                <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleDone(${ex.id})">
+              </div>
+              <div class="exercise-info" onclick="openFocusModal(${ex.id})">
+                <div class="exercise-name">${escapeHtml(ex.name)}</div>
+                <div class="exercise-meta">${ex.sets}x${ex.reps} • ${doneSetsCount}/${ex.sets} séries</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn-icon" onclick="openFocusModal(${ex.id})" title="Focar">🎯</button>
+                <button class="btn-icon" onclick="openModal(${ex.id})" title="Editar">✏️</button>
+                <button class="btn-icon" onclick="deleteExercise(${ex.id})" title="Remover">🗑</button>
+              </div>
+            </div>
+            <div class="card-controls">
+              <div class="weight-group">
+                <label>Carga</label>
+                <input type="number" step="0.5" inputmode="decimal" value="${escapeHtml(ex.weight)}" onchange="updateWeight(${ex.id}, this.value)" placeholder="0">
+                <span style="font-size:0.8rem;color:#94a3b8;margin-left:4px;">kg</span>
+              </div>
+              <button class="btn-focus-pill" onclick="openFocusModal(${ex.id})">Focar séries</button>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+      }
+
+      const doneCount = items.filter(ex => ex.done).length;
+      const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    // Modal Adicionar / Editar Exercício
+    function openModal(id = null) {
+      editingId = id;
+      const workout = getCurrentWorkout();
+      const title = document.getElementById('modalTitle');
+      const nameInput = document.getElementById('exName');
+      const setsInput = document.getElementById('exSets');
+      const repsInput = document.getElementById('exReps');
+      const weightInput = document.getElementById('exWeight');
+
+      if (id !== null) {
+        const ex = workout.exercises.find(item => item.id === id);
+        if (!ex) return;
+        title.textContent = 'Editar Exercício';
+        nameInput.value = ex.name;
+        setsInput.value = ex.sets;
+        repsInput.value = ex.reps;
+        weightInput.value = ex.weight;
+      } else {
+        title.textContent = `Novo Exercício (${workout.name})`;
+        nameInput.value = '';
+        setsInput.value = '3';
+        repsInput.value = '12';
+        weightInput.value = '';
+      }
+
+      document.getElementById('exerciseModal').classList.add('open');
+      nameInput.focus();
+    }
+
+    function closeModal() {
+      editingId = null;
+      document.getElementById('exerciseModal').classList.remove('open');
+    }
+
+    function saveExercise() {
+      const workout = getCurrentWorkout();
+      const name = document.getElementById('exName').value.trim();
+      const sets = parseInt(document.getElementById('exSets').value, 10) || 3;
+      const reps = parseInt(document.getElementById('exReps').value, 10) || 12;
+      const weight = document.getElementById('exWeight').value.trim() || '0';
+
+      if (!name) return;
+
+      if (editingId !== null) {
+        const ex = workout.exercises.find(item => item.id === editingId);
+        if (ex) {
+          ex.name = name;
+          ex.sets = sets;
+          ex.reps = reps;
+          ex.weight = weight;
+          normalizeExerciseSets(ex);
+          ex.done = ex.completedSets.length > 0 && ex.completedSets.every(s => s.done);
+        }
+      } else {
+        const newEx = {
+          id: Date.now(),
+          name,
+          sets,
+          reps,
+          weight,
+          done: false,
+          completedSets: []
+        };
+        normalizeExerciseSets(newEx);
+        workout.exercises.push(newEx);
+      }
+
+      saveData();
+      closeModal();
+      render();
+    }
+
+    // Modal Modo Foco
+    function openFocusModal(id) {
+      focusId = id;
+      document.getElementById('autoRestSelect').value = String(autoRestSeconds);
+      renderFocusModal();
+      document.getElementById('focusModal').classList.add('open');
+    }
+
+    function closeFocusModal() {
+      focusId = null;
+      document.getElementById('focusModal').classList.remove('open');
+    }
+
+    function renderFocusModal() {
+      const workout = getCurrentWorkout();
+      const ex = workout.exercises.find(item => item.id === focusId);
+      if (!ex) return;
+
+      normalizeExerciseSets(ex);
+      document.getElementById('focusTitle').textContent = ex.name;
+      document.getElementById('focusSubtitle').textContent = `${ex.sets} séries • ${ex.reps} repetições • ${ex.weight || 0} kg`;
+
+      const list = document.getElementById('seriesList');
+      list.innerHTML = '';
+
+      ex.completedSets.forEach((setItem, index) => {
+        const row = document.createElement('label');
+        row.className = `series-item ${setItem.done ? 'checked' : ''}`;
+        row.innerHTML = `
+          <div class="series-left">
+            <input type="checkbox" ${setItem.done ? 'checked' : ''} onchange="toggleSeries(${ex.id}, ${index})">
+            <span class="series-label">Série ${index + 1}</span>
+          </div>
+          <span class="series-time">${setItem.done && setItem.time ? `às ${setItem.time}` : ''}</span>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function toggleSeries(exId, setIndex) {
+      const workout = getCurrentWorkout();
+      const ex = workout.exercises.find(item => item.id === exId);
+      if (!ex) return;
+
+      const target = ex.completedSets[setIndex];
+      target.done = !target.done;
+      target.time = target.done ? getCurrentTime() : null;
+
+      ex.done = ex.completedSets.length > 0 && ex.completedSets.every(s => s.done);
+
+      if (target.done && !ex.done && autoRestSeconds > 0) {
+        startTimer(autoRestSeconds);
+      } else if (ex.done) {
+        stopTimer();
+      }
+
+      saveData();
+      renderFocusModal();
+      render();
+    }
+
+    // Timer sincronizado (barra inferior + modal foco)
+    function updateTimerDisplay() {
+      const min = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const sec = String(timeLeft % 60).padStart(2, '0');
+      const text = `${min}:${sec}`;
+      document.getElementById('timerDisplay').textContent = text;
+      document.getElementById('focusTimerDisplay').textContent = text;
+    }
+
+    function setTimerClass(cls) {
+      document.getElementById('timerDisplay').className = cls;
+      document.getElementById('focusTimerDisplay').className = cls;
+    }
+
+    function startTimer(seconds) {
+      ensureAudioContext();
+      clearInterval(timerInterval);
+      timeLeft = seconds;
+      setTimerClass('timer-display running');
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          setTimerClass('timer-display finished');
+          playBeepSequence();
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timeLeft = 0;
+      setTimerClass('timer-display');
+      updateTimerDisplay();
+    }
+
+    updateSoundButton();
+    render();
+  </script>
+</body>
+</html>
