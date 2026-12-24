@@ -734,7 +734,7 @@
     </div>
     <div class="backup-status" id="backupStatus"></div>
 
-    <div class="app-version">v2026.12.23-build0004</div>
+    <div class="app-version">v2026.12.23-build0005</div>
   </main>
 
   <div class="timer-bar">
@@ -846,6 +846,8 @@
     const SOUND_KEY = 'meu_treino_sound_enabled';
     const AUTO_REST_KEY = 'meu_treino_auto_rest_seconds';
     const TIMER_END_KEY = 'meu_treino_timer_end_at';
+    const TIMER_NOTIFIED_KEY = 'meu_treino_timer_notified_end_at';
+    const NOTIFICATION_PROMPTED_KEY = 'meu_treino_notif_prompted';
     const ALLOWED_UNITS = ['kg', 'pç', 'min', 'km'];
     const LONG_PRESS_MS = 350;
 
@@ -1095,7 +1097,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Áudio
+    // Áudio e notificações
     function updateSoundButton() {
       const btn = document.getElementById('soundToggleBtn');
       btn.textContent = soundEnabled ? '🔊 Som' : '🔇 Mudo';
@@ -1115,14 +1117,18 @@
       return audioCtx;
     }
 
-    function playBeepSequence() {
+    async function playBeepSequence() {
       if (!soundEnabled) return;
 
       try {
         const ctx = ensureAudioContext();
         if (!ctx) return;
 
-        const now = ctx.currentTime;
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+
+        const now = ctx.currentTime + 0.03;
         const notes = [880, 880, 1174.66];
 
         notes.forEach((freq, idx) => {
@@ -1145,6 +1151,59 @@
           osc.stop(start + duration + 0.02);
         });
       } catch (_) {}
+    }
+
+    async function ensureNotificationPermission() {
+      if (!('Notification' in window)) return 'unsupported';
+      if (Notification.permission === 'granted') return 'granted';
+      if (Notification.permission === 'denied') return 'denied';
+
+      if (localStorage.getItem(NOTIFICATION_PROMPTED_KEY) === '1') {
+        return Notification.permission;
+      }
+
+      try {
+        localStorage.setItem(NOTIFICATION_PROMPTED_KEY, '1');
+        return await Notification.requestPermission();
+      } catch (_) {
+        return Notification.permission;
+      }
+    }
+
+    async function showRestFinishedNotification(endTimestamp) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+      if (!endTimestamp) return false;
+
+      if (localStorage.getItem(TIMER_NOTIFIED_KEY) === String(endTimestamp)) {
+        return false;
+      }
+
+      const title = 'Descanso concluído';
+      const options = {
+        body: 'Hora da próxima série no Meu Treino.',
+        tag: 'smart-treino-rest',
+        renotify: true,
+        silent: !soundEnabled
+      };
+
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, options);
+            localStorage.setItem(TIMER_NOTIFIED_KEY, String(endTimestamp));
+            return true;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        new Notification(title, options);
+        localStorage.setItem(TIMER_NOTIFIED_KEY, String(endTimestamp));
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
     function toggleSound() {
@@ -1724,6 +1783,7 @@
         return;
       }
 
+      const finishedEndAt = timerEndAt;
       clearInterval(timerInterval);
       timerInterval = null;
       timerEndAt = null;
@@ -1734,17 +1794,23 @@
 
       if (triggerAlertIfFinished && timerFinishedPendingAlert) {
         timerFinishedPendingAlert = false;
-        playBeepSequence();
-        if (navigator.vibrate) {
-          try { navigator.vibrate([200, 100, 200]); } catch (_) {}
+        if (document.hidden) {
+          showRestFinishedNotification(finishedEndAt);
+        } else {
+          playBeepSequence();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([200, 100, 200]); } catch (_) {}
+          }
         }
       }
     }
 
     function startTimer(seconds) {
       ensureAudioContext();
+      ensureNotificationPermission();
       clearInterval(timerInterval);
 
+      localStorage.removeItem(TIMER_NOTIFIED_KEY);
       timerEndAt = Date.now() + seconds * 1000;
       timerFinishedPendingAlert = true;
       localStorage.setItem(TIMER_END_KEY, String(timerEndAt));
@@ -1763,6 +1829,7 @@
       timerEndAt = null;
       timerFinishedPendingAlert = false;
       localStorage.removeItem(TIMER_END_KEY);
+      localStorage.removeItem(TIMER_NOTIFIED_KEY);
       timeLeft = 0;
       setTimerClass('timer-display');
       updateTimerDisplay();
@@ -1781,14 +1848,17 @@
           syncTimerFromClock(true);
         }, 500);
       } else {
-        localStorage.removeItem(TIMER_END_KEY);
-        timerEndAt = null;
+        timerFinishedPendingAlert = true;
+        syncTimerFromClock(true);
       }
     }
 
-    document.addEventListener('visibilitychange', () => {
+    document.addEventListener('visibilitychange', async () => {
       if (!document.hidden) {
-        ensureAudioContext();
+        const ctx = ensureAudioContext();
+        if (ctx && ctx.state === 'suspended') {
+          try { await ctx.resume(); } catch (_) {}
+        }
         syncTimerFromClock(true);
       }
     });
